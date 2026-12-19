@@ -19,7 +19,7 @@ import os
 import sys
 import urllib.request
 
-BACKEND_URL = "PASTE_SPM495_WEB_APP_URL_HERE"
+BACKEND_URL = "https://script.google.com/macros/s/AKfycbyeB6Dt7X8UIwzcW_rjRUOWVpWUKktKcHDvePdWAUqwxunTEiPftUU1nWyFtmSKtaLP/exec"
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 LINEUP_CSV_FIELDS = [

@@ -11,7 +11,7 @@ plays 10 matches, 5 at home, and has 1 bye), and the phase set to pre-draft.
    Create a new Sheet, open Extensions > Apps Script, paste in this repo's `backend.gs`, then
    Deploy > New deployment > Web app (Execute as **Me**, Who has access **Anyone**).
 2. **Web App URL.** Paste the new /exec URL into `assets/config.js` and `engine/pull_submissions.py`
-   (both say PASTE_SPM495_WEB_APP_URL_HERE now). Until then the app shows "League opens soon".
+   Done 2026-12-19: connected to the AU Soccer League-SPM495-2027 Sheet.
 3. **Students.** Put each owner's name in `data/league_config.json`. Put owners and PINs in the Sheet's
    Teams tab. Don't type real PINs into `backend.gs`, because this repo is public.
 4. **Season dates.** Draft Thu Jan 21, 2027; 11 rounds on Thursdays Jan 28 to Apr 15; spring break
