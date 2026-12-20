@@ -1365,6 +1365,16 @@ function handleAppAuth_(body, teams, sheets) {
     var aexp = new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000);
     return jsonOut_({ ok: true, admin_token: createSession_("ADMIN", aexp), expires: aexp.toISOString() });
   }
+  if (t === "admin_live") {
+    if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
+    var props = PropertiesService.getScriptProperties();
+    if (body.stop) { props.deleteProperty("LIVE_BROADCAST"); return jsonOut_({ ok: true, live: null }); }
+    var lround = Number(body.round), delay = Math.max(0, Math.min(600, Number(body.delay_s) || 0));
+    if (!(lround >= 1 && lround <= 40) || Math.floor(lround) !== lround) return jsonOut_({ ok: false, error: "Pick a round." });
+    var live = { round: lround, start_at: Date.now() + delay * 1000, set_at: new Date().toISOString() };
+    props.setProperty("LIVE_BROADCAST", JSON.stringify(live));
+    return jsonOut_({ ok: true, live: live, now: Date.now() });
+  }
   if (t === "admin_meeting_attendance") {
     if (!adminSession_(body.admin_token)) return jsonOut_({ ok: false, session_expired: true, error: "Instructor session ended. Sign in again." });
     var msess = Number(body.session);
@@ -1507,6 +1517,12 @@ function doGet(e) {
   // client, even inside a JSON response nobody's UI happens to display.
   // The full SPONSOR_CATALOG / LOCAL_TV_BASE constants (with base_revenue)
   // stay in memory here and are used directly by doPost's own handlers.
+  if (params.live === "1") {
+    // Live Match broadcast: which round, and the kick-off time every viewer syncs to
+    var lv = PropertiesService.getScriptProperties().getProperty("LIVE_BROADCAST");
+    return jsonOut_({ ok: true, live: lv ? JSON.parse(lv) : null, now: Date.now() });
+  }
+
   if (params.owners === "1") {
     var om = readOwnersMeeting_();
     return jsonOut_({ ok: true, posts: om.posts, attendance: om.attendance });
