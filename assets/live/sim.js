@@ -105,7 +105,7 @@ function teamTargets(){
       const shift = (bx - W/2) * 0.55 + t.dir * (inPoss ? 7 : -5);
       const base = frame(t, p.bx, p.by);
       p.tx = clamp(base.x + shift, 3, W - 3);
-      p.ty = clamp(base.y + (by - H/2) * (inPoss ? 0.25 : 0.4) + Math.sin((st.clock*2.1) + p.num) * 1.6, 2, H - 2);
+      p.ty = clamp(base.y + (by - H/2) * (inPoss ? 0.25 : 0.4) + Math.sin((st.clock*0.32) + p.num * 1.7) * 1.4, 2, H - 2);
     }
   }
   // the nearest defender presses the ball carrier
@@ -122,10 +122,10 @@ function movePlayers(dt){
   const fast = st.phase === 'reset' || st.phase === 'kickoff';
   for(const p of P){
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
-    const vmax = (p.ov && p.ov.sprint) ? 13 : fast ? 16 : 8.5;
+    const vmax = (p.ov && p.ov.sprint) ? 9.6 : fast ? 9 : 7;  // m/s: top sprint, jog back, normal play
     let ax = 0, ay = 0;
-    if(d > 0.05){ const s = Math.min(vmax, d * 3.2); ax = dx/d*s; ay = dy/d*s; }
-    p.vx += (ax - p.vx) * Math.min(1, dt*6); p.vy += (ay - p.vy) * Math.min(1, dt*6);
+    if(d > 0.25){ const s = Math.min(vmax, (d - 0.2) * 1.8); ax = dx/d*s; ay = dy/d*s; }
+    p.vx += (ax - p.vx) * Math.min(1, dt*3.2); p.vy += (ay - p.vy) * Math.min(1, dt*3.2);  // human acceleration, no instant turns
   }
   for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){
     const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);

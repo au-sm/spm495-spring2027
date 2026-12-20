@@ -4,6 +4,7 @@
 // (server now - start_at), so the whole class sees the same moment. Without a broadcast, students watch any round on demand.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -34,10 +35,10 @@ stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(28, 16 / 9, .5, 900);
 camera.position.set(0, 24, 62);
-let composer = null;
+let composer = null, baseFov = 28;
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 1.2 ? 44 : w / h < 1.6 ? 34 : 28; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); camera.aspect = w / h; baseFov = w / h < 1.2 ? 44 : w / h < 1.6 ? 34 : 28; camera.fov = baseFov; camera.updateProjectionMatrix();
   if (composer) composer.setSize(w, h);
 }
 
@@ -48,6 +49,11 @@ Object.assign(sky.material.uniforms, {}); const su = sky.material.uniforms;
 su.turbidity.value = 5; su.rayleigh.value = 1.1; su.mieCoefficient.value = .004; su.mieDirectionalG.value = .8; su.sunPosition.value.copy(sun);
 scene.add(sky);
 { const pm = new THREE.PMREMGenerator(renderer); const sc = new THREE.Scene(); sc.add(sky.clone()); scene.environment = pm.fromScene(sc, .02).texture; scene.environmentIntensity = .75; }
+new RGBELoader().load(new URL('./sky.hdr', import.meta.url).href, hdr => {
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(hdr).texture; scene.environmentIntensity = .6;
+  scene.background = hdr; scene.backgroundIntensity = .85; scene.remove(sky); pm.dispose();
+});
 scene.fog = new THREE.Fog(0xb9c9d8, 260, 820);
 const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x2c4a22, .35); scene.add(hemi);
 const sunL = new THREE.DirectionalLight(0xfff1dc, 2.6); sunL.position.copy(sun).multiplyScalar(160); sunL.castShadow = true;
@@ -64,8 +70,8 @@ function grassTexture() {
   const n = 20, sw = (W + 15) / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) {
     const a = (i + (j % 2 ? 0 : 0)) % 2 ? 1 : 0, b = j % 2;
-    const l = 40 + (a ? 7 : 0) + (b ? 2 : -1);
-    g.fillStyle = `hsl(${103 + (a ? 2 : 0)}, ${46 + (a ? 4 : 0)}%, ${l * .62}%)`;
+    const l = 40 + (a ? 4.5 : 0) + (b ? .8 : -.4);
+    g.fillStyle = `hsl(${96 + (a ? 2 : 0)}, ${38 + (a ? 3 : 0)}%, ${l * .58}%)`;
     g.fillRect(X(-W / 2 - 7.5 + i * sw), Z(-MZ / 2 + j * MZ / 6), sw * PPM + 1, MZ / 6 * PPM + 1);
   }
   // wear in the goal mouths and the centre
@@ -73,7 +79,7 @@ function grassTexture() {
   wear(-W / 2 + 3, 0, 5, .35); wear(W / 2 - 3, 0, 5, .35); wear(-W / 2 + 11, 0, 3, .18); wear(W / 2 - 11, 0, 3, .18); wear(0, 0, 4, .12);
   // fine noise
   const id = g.getImageData(0, 0, c.width, c.height), d = id.data;
-  for (let i = 0; i < d.length; i += 4) { const k = (Math.random() - .5) * 18; d[i] += k * .6; d[i + 1] += k; d[i + 2] += k * .4; }
+  for (let i = 0; i < d.length; i += 4) { const k = (Math.random() - .5) * 6; d[i] += k * .6; d[i + 1] += k; d[i + 2] += k * .4; }
   g.putImageData(id, 0, 0);
   // markings
   g.strokeStyle = 'rgba(245,248,240,.92)'; g.fillStyle = 'rgba(245,248,240,.92)'; g.lineWidth = .12 * PPM;
@@ -99,7 +105,20 @@ function bladeBump() {
   for (let i = 0; i < id.data.length; i += 4) { const v = 110 + Math.random() * 145; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
   g.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(120, 84); return t;
 }
-const pitch = new THREE.Mesh(new THREE.PlaneGeometry(MX, MZ), new THREE.MeshStandardMaterial({ map: grassTexture(), bumpMap: bladeBump(), bumpScale: .6, roughness: .92, metalness: 0 }));
+const TL = new THREE.TextureLoader(), REP = HIGH() ? [70, 49] : [46, 32];
+const grassDet = TL.load(new URL('./grass_color.jpg', import.meta.url).href), grassNor = TL.load(new URL('./grass_normal.jpg', import.meta.url).href);
+for (const t of [grassDet, grassNor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); }
+grassDet.colorSpace = THREE.SRGBColorSpace; grassNor.repeat.set(REP[0], REP[1]);
+const pitchMat = new THREE.MeshStandardMaterial({ map: grassTexture(), normalMap: grassNor, normalScale: new THREE.Vector2(.55, .55), roughness: .9, metalness: 0 });
+pitchMat.onBeforeCompile = sh => {
+  sh.uniforms.uDet = { value: grassDet }; sh.uniforms.uRep = { value: new THREE.Vector2(REP[0], REP[1]) };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDet; uniform vec2 uRep;')
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 gd = texture2D(uDet, vMapUv * uRep).rgb / vec3(.128, .161, .036);   // photo grass, normalised to its mean colour
+      vec3 gd2 = texture2D(uDet, vMapUv * uRep * .23 + .37).rgb / vec3(.128, .161, .036);
+      diffuseColor.rgb *= mix(vec3(1.), clamp(gd * .55 + gd2 * .45, .35, 2.2), .75);`);
+};
+const pitch = new THREE.Mesh(new THREE.PlaneGeometry(MX, MZ), pitchMat);
 pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
 const apron = new THREE.Mesh(new THREE.PlaneGeometry(220, 170), new THREE.MeshStandardMaterial({ color: 0x24402a, roughness: .95 }));
 apron.rotation.x = -Math.PI / 2; apron.position.y = -.02; apron.receiveShadow = true; scene.add(apron);
@@ -134,7 +153,7 @@ for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
 /* ------------------------------------------------------------------ LED boards */
 function boardTexture() {
   const c = document.createElement('canvas'); c.width = 4096; c.height = 96; const g = c.getContext('2d');
-  const segs = [['AU SOCCER LEAGUE', '#0b1a3a', '#ffc857'], ['SPORT MANAGEMENT', '#d7263d', '#ffffff'], ['SPM 495 · LIVE', '#101010', '#3ddc84'],
+  const segs = [['AU SOCCER LEAGUE', '#0b1a3a', '#ffc857'], ['SPORT MANAGEMENT', '#d7263d', '#ffffff'], [((location.pathname.match(/spm(\d+)/i) || [])[1] ? 'SPM ' + location.pathname.match(/spm(\d+)/i)[1] + ' · LIVE' : 'LIVE'), '#101010', '#3ddc84'],
                 ['ARCADIA KNIGHTS', '#ffc857', '#0b1a3a'], ['MATCHDAY', '#1c6fd1', '#ffffff'], ['GO AU', '#ffffff', '#d7263d'], ['SEASON 2027', '#2a1d5a', '#ffc857'], ['FAN ZONE', '#0f9d58', '#ffffff']];
   const w = c.width / segs.length;
   segs.forEach(([txt, bg, fg], i) => { g.fillStyle = bg; g.fillRect(i * w, 0, w, 96); g.fillStyle = fg; g.font = '900 58px "Big Shoulders Display", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, i * w + w / 2, 50, w - 30); });
@@ -155,7 +174,7 @@ board(W + 6, 0, -BZ, 0); board(W + 6, 0, BZ, Math.PI); board(H + 2, -BX, 0, Math
 
 /* ------------------------------------------------------------------ stands, crowd, roofs, floodlights */
 const concrete = new THREE.MeshStandardMaterial({ color: 0x6d737c, roughness: .9 });
-const seatMat = new THREE.MeshStandardMaterial({ color: 0x163a7a, roughness: .6 });
+const seatMat = new THREE.MeshStandardMaterial({ color: 0x1e2a44, roughness: .55 });
 const ROWS = HIGH() ? 22 : 14, ROWD = .82, ROWH = .5, GAP = HIGH() ? .56 : .72;
 const fans = [];   // {x,y,z,ry}
 function stand(len, cx, cz, ry, d0, roofed = true) {
@@ -204,20 +223,35 @@ function crowdMat(color) {
   return m;
 }
 {
-  const body = new THREE.CapsuleGeometry(.21, .42, 2, 6); body.translate(0, .42, 0);
-  const head = new THREE.IcosahedronGeometry(.12, 1); head.translate(0, .98, 0);
+  // seated fan: torso with shoulders and arms (shirt), legs (trousers), head (skin), hair
+  const torso = new THREE.CylinderGeometry(.2, .15, .46, 7); torso.translate(0, .5, 0);
+  const sh = new THREE.CylinderGeometry(.075, .075, .44, 5); sh.rotateZ(Math.PI / 2); sh.translate(0, .7, 0);
+  const armL = new THREE.CylinderGeometry(.055, .05, .38, 5); armL.translate(-.21, .52, .04); const armR = armL.clone(); armR.translate(.42, 0, 0);
+  const body = mergeGeometries([torso, sh, armL, armR]);
+  const legs = new THREE.BoxGeometry(.32, .16, .44); legs.translate(0, .22, .16);
+  const head = new THREE.SphereGeometry(.105, 10, 8); head.scale(1, 1.15, 1.05); head.translate(0, .88, 0);
+  const hair = new THREE.SphereGeometry(.112, 10, 6, 0, Math.PI * 2, 0, Math.PI * .55); hair.translate(0, .9, -.012);
   const n = fans.length;
   const mb = new THREE.InstancedMesh(body, crowdMat(0xffffff), n), mh = new THREE.InstancedMesh(head, crowdMat(0xffffff), n);
-  const SHIRTS = [0xd7263d, 0xffc857, 0x0b1a3a, 0xffffff, 0x1c6fd1, 0x2b2b2b, 0xd7263d, 0xffc857, 0x6b7280, 0x0f9d58, 0xe85d75, 0x3a2a70];
-  const SKINS = [0xf1c7a6, 0xd9a47c, 0xa8704a, 0x6b4128, 0x3e2416];
+  const ml = new THREE.InstancedMesh(legs, crowdMat(0xffffff), n), mr = new THREE.InstancedMesh(hair, crowdMat(0xffffff), n);
+  // real crowds are mostly dark and neutral clothing, with home and away colours mixed in
+  const SHIRTS = [0x1d2230, 0x2a2d33, 0x3b3f47, 0x55585e, 0x8a8d92, 0xd9d9d4, 0x1f2f4f, 0x3a4a63, 0x4b3a2f, 0x6a5440, 0x2f4a3a,
+                  0xb3202f, 0xb3202f, 0x9e1c2a, 0xc9a23d, 0x1d4f9a, 0x1d4f9a, 0x14336a, 0xe6e6e1, 0x111111];
+  const SKINS = [0xe8bf9f, 0xd3a07c, 0xb07a55, 0x8a5a3b, 0x5e3a24, 0x3e2416];
+  const HAIRS = [0x1a1410, 0x2b1d14, 0x3d2a1c, 0x5a4029, 0x8a6a45, 0xb9a07a, 0x777777, 0x111111];
+  const PANTS = [0x1c2330, 0x24272d, 0x30353d, 0x3c4a63, 0x4a4036, 0x15181e];
   const o = new THREE.Object3D(), col = new THREE.Color();
   fans.forEach((f, i) => {
     const [cx, cz, ry] = f.g, c = Math.cos(ry), s = Math.sin(ry);
     o.position.set(cx + f.lx * c + f.lz * s, f.ly, cz - f.lx * s + f.lz * c); o.rotation.set(0, ry, 0); o.scale.setScalar(.92 + Math.random() * .16); o.updateMatrix();
-    mb.setMatrixAt(i, o.matrix); mh.setMatrixAt(i, o.matrix);
-    mb.setColorAt(i, col.setHex(SHIRTS[Math.floor(Math.random() * SHIRTS.length)])); mh.setColorAt(i, col.setHex(SKINS[Math.floor(Math.random() * SKINS.length)]));
+    const pk = a => a[Math.floor(Math.random() * a.length)];
+    mb.setMatrixAt(i, o.matrix); mh.setMatrixAt(i, o.matrix); ml.setMatrixAt(i, o.matrix);
+    mb.setColorAt(i, col.setHex(pk(SHIRTS)).multiplyScalar(.8 + Math.random() * .3)); mh.setColorAt(i, col.setHex(pk(SKINS)));
+    ml.setColorAt(i, col.setHex(pk(PANTS)));
+    if (Math.random() < .12) { o.scale.setScalar(0); o.updateMatrix(); }       // bald, or a hood up
+    mr.setMatrixAt(i, o.matrix); mr.setColorAt(i, col.setHex(pk(HAIRS)));
   });
-  mb.frustumCulled = mh.frustumCulled = false; scene.add(mb, mh);
+  for (const m of [mb, mh, ml, mr]) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; scene.add(m); }
 }
 /* floodlight pylons in the corners */
 for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -388,7 +422,7 @@ let coverT = 0;
 function showCover(k, b, p, t) { $('coverK').textContent = k; $('coverB').textContent = b; $('coverP').textContent = p; $('meter').parentElement.style.display = 'none'; $('cover').classList.remove('hide'); coverT = t; }
 
 /* ------------------------------------------------------------------ cameras */
-let camMode = 'tv'; const camPos = new THREE.Vector3(0, 24, 62), camLook = new THREE.Vector3();
+let camMode = 'tv'; const camPos = new THREE.Vector3(0, 24, 62), camLook = new THREE.Vector3(), TV_POS = new THREE.Vector3(0, 23, 66);
 document.querySelectorAll('#cams .btn').forEach(b => b.onclick = () => { camMode = b.dataset.c; document.querySelectorAll('#cams .btn').forEach(x => x.classList.toggle('on', x === b)); });
 function updateCamera(dt, bx, bz) {
   let tp, tl;
@@ -396,9 +430,16 @@ function updateCamera(dt, bx, bz) {
   if (f && celebrate > 0) { tp = new THREE.Vector3(f.group.position.x * .9, 7, f.group.position.z + 16); tl = new THREE.Vector3(f.group.position.x, 1.1, f.group.position.z); }
   else if (camMode === 'high') { tp = new THREE.Vector3(bx * .5, 62, 46); tl = new THREE.Vector3(bx * .6, 0, bz * .3); }
   else if (camMode === 'near') { tp = new THREE.Vector3(bx - 2, 8.5, bz + 22); tl = new THREE.Vector3(bx, .8, bz); }
-  else { const near = Math.max(0, Math.abs(bx) - 30) / 22; tp = new THREE.Vector3(THREE.MathUtils.clamp(bx * .8, -38, 38), 19 - near * 3, 52 - near * 6); tl = new THREE.Vector3(bx * .97, 0, bz * .5 - 2); }
+  else { tp = TV_POS; tl = new THREE.Vector3(bx * .92, 0, bz * .6 - 3); }
   const k = 1 - Math.exp(-dt * (f && celebrate > 0 ? 2.2 : 3.2));
-  camPos.lerp(tp, k); camLook.lerp(tl, k); camera.position.copy(camPos); camera.lookAt(camLook);
+  camPos.lerp(tp, k); camLook.lerp(tl, 1 - Math.exp(-dt * (camMode === 'tv' ? 2.2 : 3.2))); camera.position.copy(camPos); camera.lookAt(camLook);
+  // zoom: the TV camera keeps about 40-55 m of pitch in frame, wider near the goals
+  let want = baseFov;
+  if (camMode === 'tv' && !(f && celebrate > 0)) {
+    const dist = camPos.distanceTo(camLook), span = 44 + Math.max(0, Math.abs(bx) - 25) * .45;
+    want = THREE.MathUtils.radToDeg(2 * Math.atan(span / 2 / camera.aspect / dist));
+  }
+  camera.fov += (want - camera.fov) * Math.min(1, dt * 1.5); camera.updateProjectionMatrix();
 }
 
 /* ------------------------------------------------------------------ per-frame update of the rigs */
@@ -412,7 +453,8 @@ function updateRigs(dt) {
     const prev = f.prev || [x, z]; const vx = (x - prev[0]) / Math.max(dt, 1e-4), vz = (z - prev[1]) / Math.max(dt, 1e-4); f.prev = [x, z];
     const sp = Math.hypot(vx, vz); f.speed += ((dt > 0 ? Math.min(sp, 11) : 0) - f.speed) * Math.min(1, dt * 8);
     let want = f.yaw;
-    if (sp > .7) want = Math.atan2(vx, vz); else want = Math.atan2(bx - x, bz - z);
+    f.moving = sp > (f.moving ? 1.4 : 2.4);
+    if (f.moving) want = Math.atan2(vx, vz); else want = Math.atan2(bx - x, bz - z);
     let d = ((want - f.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; f.yaw += d * Math.min(1, dt * 7);
     f.group.position.set(x, 0, z); f.group.rotation.y = f.yaw;
     f.update(dt);

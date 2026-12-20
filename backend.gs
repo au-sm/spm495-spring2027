@@ -346,8 +346,9 @@ function readTrainingPlans_(sheet) {
 
 // Weekly training plan -- keys must match engine/training.py (DAYS, SESSIONS, RESERVE_SESSIONS)
 var TRAINING_DAYS = ["md_p1", "md_m5", "md_m4", "md_m3", "md_m2", "md_m1"];
-var TRAINING_SESSIONS = ["rest", "recovery", "strength", "tactical", "speed", "activation"];
-var TRAINING_RESERVES = ["scrimmage", "recovery", "rest"];
+// per-day menus: must match engine/training.py DAY_OPTIONS
+var TRAINING_DAY_OPTIONS = {"md_p1": ["flush", "pool", "yoga", "rest", "video", "upper", "hiit", "ssg"], "md_m5": ["rest", "bonding", "pool", "yoga", "video", "upper", "prevention", "hiit", "ssg"], "md_m4": ["gym", "double", "ssg", "hiit", "transition", "pressing", "buildup", "prevention", "pool", "rest"], "md_m3": ["pressing", "buildup", "transition", "ssg", "scrimmage11", "double", "gym", "prevention", "rondo", "video"], "md_m2": ["finishing", "setpieces", "speed", "rondo", "buildup", "pressing", "video", "scrimmage11", "gym"], "md_m1": ["activation", "walkthrough", "setpieces", "video", "rest", "finishing", "speed", "ssg"]};
+var TRAINING_RESERVES = ["scrimmage", "topup", "technical", "recovery", "rest"];
 var TRAINING_MAX_ROUND = 30;
 
 function readTicketPlans_(sheet) {
@@ -1833,7 +1834,7 @@ function doPost(e) {
     var plan = body.plan || {}, clean = {};
     for (var di = 0; di < TRAINING_DAYS.length; di++) {
       var dv = plan[TRAINING_DAYS[di]];
-      if (TRAINING_SESSIONS.indexOf(dv) < 0) return jsonOut_({ ok: false, error: "Pick a session for every day." });
+      if (TRAINING_DAY_OPTIONS[TRAINING_DAYS[di]].indexOf(dv) < 0) return jsonOut_({ ok: false, error: "Pick a session from each day's menu." });
       clean[TRAINING_DAYS[di]] = dv;
     }
     if (TRAINING_RESERVES.indexOf(plan.reserves) < 0) return jsonOut_({ ok: false, error: "Pick the reserves' MD+1 session." });

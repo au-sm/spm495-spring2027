@@ -4,6 +4,8 @@
 |---|---|
 | male.glb, Hair_SimpleParted.glb, Hair_Buzzed.glb, Hair_Beard.glb | Quaternius, Universal Base Characters (quaternius.itch.io), CC0 1.0 |
 | anims.glb | Quaternius, Universal Animation Library (quaternius.itch.io), CC0 1.0; trimmed to Idle, Walk, Jog, Sprint, Crouch Idle and Jump clips |
+| sky.hdr | Poly Haven, Kloofendal 48d Partly Cloudy (Pure Sky), CC0; resized to 1536 x 768 |
+| grass_color.jpg, grass_normal.jpg | ambientCG, Grass004, CC0 (1K) |
 | three.js (loaded from jsDelivr at runtime) | MIT licence, three.js authors |
 
 The kit shader, synthesized clips (kick, celebrate, goalkeeper ready and dive) and the player rig are ported from the

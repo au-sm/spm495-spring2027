@@ -289,7 +289,7 @@ export class Footballer {
     this.meshes.forEach(m => { m.castShadow = m === this.body || m === shoes; m.receiveShadow = true; m.frustumCulled = false; });
     this.scale = PLAYER_H / t.H * (look.hvar || 1);
     this.group = new THREE.Group(); this.group.add(this.root);
-    this.root.scale.setScalar(this.scale); this.root.rotation.y = Math.PI;
+    this.root.scale.setScalar(this.scale); // the model faces +Z, the same way f.yaw points (no flip)
     this.mixer = new THREE.AnimationMixer(this.root); this.acts = {}; this.w = {}; this.tw = {};
     this.phi = Math.random(); this.speed = 0; this.over = null; this.overT = 0; this.state = look.state || null; this.celebrateRun = false;
   }
