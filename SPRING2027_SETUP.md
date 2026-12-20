@@ -15,7 +15,7 @@ plays 10 matches, 5 at home, and has 1 bye), and the phase set to pre-draft.
 3. **Students.** Put each owner's name in `data/league_config.json`. Put owners and PINs in the Sheet's
    Teams tab. Don't type real PINs into `backend.gs`, because this repo is public.
 4. **Season dates.** Draft Thu Jan 21, 2027; 11 rounds on Thursdays Jan 28 to Apr 15; spring break
-   Mar 13-21 skipped; Trade Day Tue Feb 23; Apr 22 and Apr 29 left open for playoffs. These dates were
+   Mar 13-21 skipped; three trade sessions with Owners' Meetings Tue Feb 9, Mar 2, Mar 30; Apr 22 and Apr 29 left open for playoffs. These dates were
    copied from SPM261's Tue/Thu calendar: change `data/season_calendar.json` if SPM495 meets on other days.
 5. **Automatic updates.** Add the repo secrets the workflow needs, then re-enable the `schedule:` lines in
    `.github/workflows/auto-resolve.yml`. They are turned off for now.

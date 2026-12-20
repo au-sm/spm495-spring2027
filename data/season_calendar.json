@@ -1,8 +1,8 @@
 {
-  "_notes": "Spring 2027 SPM495, 11 teams. Draft Day Thu Jan 21. One round per match day on Thursdays: Round 1 Jan 28 to Round 11 Apr 15. Spring break Mar 13-21 has no matches. 11 teams = 11 rounds, each team plays 10 matches and has 1 bye. Three trade sessions, each with an in-class Owners' Meeting (Trade Day): Session 1 Tue Feb 23 (closes before Round 7), Session 2 Tue Mar 23 (closes before Round 9), Session 3 Tue Apr 13 (closes before Round 11). Apr 22 and Apr 29 are left open for playoffs. Dates copied from SPM261; change them if SPM495 meets on other days.",
+  "_notes": "Spring 2027 SPM495, 11 teams. Draft Day Thu Jan 21. One round per match day on Thursdays: Round 1 Jan 28 to Round 11 Apr 15. Spring break Mar 13-21 has no matches. 11 teams = 11 rounds, each team plays 10 matches and has 1 bye. Three trade sessions, each with an in-class Owners' Meeting (Trade Day) on a Tuesday with no match: Session 1 Tue Feb 9 (closes before Round 4), Session 2 Tue Mar 2 (closes before Round 7), Session 3 Tue Mar 30 (closes before Round 10). Apr 22 and Apr 29 are left open for playoffs. Dates copied from SPM261; change them if SPM495 meets on other days.",
   "draft_day": "2027-01-21",
   "match_days": "Thursdays, one round per match day, Jan 28 to Apr 15. No matches during spring break (Mar 13-21).",
-  "trade_day": "2027-02-23",
+  "trade_day": "2027-02-09",
   "match_day_schedule": [
     {
       "date": "2027-01-28",
@@ -75,18 +75,18 @@
   "owners_meetings": [
     {
       "session": 1,
-      "date": "2027-02-23",
-      "closes_before_round": 7
+      "date": "2027-02-09",
+      "closes_before_round": 4
     },
     {
       "session": 2,
-      "date": "2027-03-23",
-      "closes_before_round": 9
+      "date": "2027-03-02",
+      "closes_before_round": 7
     },
     {
       "session": 3,
-      "date": "2027-04-13",
-      "closes_before_round": 11
+      "date": "2027-03-30",
+      "closes_before_round": 10
     }
   ]
 }
